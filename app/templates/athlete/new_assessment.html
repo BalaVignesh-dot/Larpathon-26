@@ -1,0 +1,120 @@
+{% extends "layouts/app.html" %}
+{% block title %}Submit Assessment{% endblock %}
+{% block eyebrow %}Performance Assessment{% endblock %}
+{% block page_title %}Submit Video for Evaluation &amp; Marks{% endblock %}
+{% block page_desc %}Upload your fitness test recording. Computer vision will analyze movement depth, count valid reps, and award marks out of 100 before submitting to certified coaches.{% endblock %}
+
+{% block content %}
+<div class="grid grid--2">
+  <section class="card">
+    <h2 class="card__title"><i data-lucide="video" aria-hidden="true"></i> Video Submission Form</h2>
+
+    <form method="post" enctype="multipart/form-data" class="aq-form" id="assessment-form">
+      {{ form.hidden_tag() }}
+
+      <div class="aq-field {% if form.test_type.errors %}has-error{% endif %}">
+        {{ form.test_type.label(class="aq-label") }}
+        {{ form.test_type(class="aq-input", id="test-type-select") }}
+        {% for err in form.test_type.errors %}
+          <p class="aq-error">{{ err }}</p>
+        {% endfor %}
+      </div>
+
+      <div class="aq-field {% if form.video.errors %}has-error{% endif %}">
+        {{ form.video.label(class="aq-label") }}
+        {{ form.video(class="aq-input", accept="video/*", id="video-file-input") }}
+        <p class="aq-hint">Accepts MP4, MOV, AVI, WEBM. Maximum 200MB. Ensure your full body is visible in the frame.</p>
+        {% for err in form.video.errors %}
+          <p class="aq-error">{{ err }}</p>
+        {% endfor %}
+      </div>
+
+      <div class="aq-field {% if form.notes.errors %}has-error{% endif %}">
+        {{ form.notes.label(class="aq-label") }}
+        {{ form.notes(class="aq-input", rows="3", placeholder="e.g., Target: 20 pushups, recovering from minor ankle strain, 16 yrs old.") }}
+        {% for err in form.notes.errors %}
+          <p class="aq-error">{{ err }}</p>
+        {% endfor %}
+      </div>
+
+      <div style="margin-top: var(--aq-s2);">
+        <button type="submit" class="aq-btn aq-btn--primary aq-btn--block" id="submit-btn">
+          <i data-lucide="scan-line" aria-hidden="true"></i>
+          <span id="btn-label">Upload &amp; Analyze Biomechanics</span>
+        </button>
+        <p class="aq-hint" style="text-align: center; margin-top: 8px;">Analysis takes approximately 3–5 seconds depending on video length.</p>
+      </div>
+    </form>
+  </section>
+
+  <div style="display: grid; gap: var(--aq-s4); align-content: start;">
+    <section class="card">
+      <h2 class="card__title"><i data-lucide="award" aria-hidden="true"></i> Assessment Rubric &amp; Marks System</h2>
+      <p style="font-size: 14px; color: var(--aq-text-muted); margin: 0 0 var(--aq-s3);">
+        Every submission is graded on a rigorous <strong>100-mark scale</strong> combining automated computer vision kinematics and certified coach verification:
+      </p>
+      <div class="rubric-list">
+        <div class="rubric-item">
+          <div class="rubric-item__header">
+            <span>Biomechanical Form &amp; Depth</span>
+            <span style="color: var(--aq-lime);">40 Marks</span>
+          </div>
+          <div class="rubric-bar"><div class="rubric-bar__fill" style="width: 40%;"></div></div>
+          <p class="aq-hint">Full joint angles (e.g. 90° elbow depth, parallel thigh squat, spinal neutral alignment).</p>
+        </div>
+        <div class="rubric-item">
+          <div class="rubric-item__header">
+            <span>Work Capacity &amp; Rep Volume</span>
+            <span style="color: var(--aq-cyan);">40 Marks</span>
+          </div>
+          <div class="rubric-bar"><div class="rubric-bar__fill" style="width: 40%; background: var(--aq-cyan);"></div></div>
+          <p class="aq-hint">Completed reps meeting strict range-of-motion standards.</p>
+        </div>
+        <div class="rubric-item">
+          <div class="rubric-item__header">
+            <span>Pace, Cadence &amp; Stamina</span>
+            <span style="color: var(--aq-warning);">20 Marks</span>
+          </div>
+          <div class="rubric-bar"><div class="rubric-bar__fill" style="width: 20%; background: var(--aq-warning);"></div></div>
+          <p class="aq-hint">Consistency of cadence and resistance to late-set fatigue breakdown.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="card__title"><i data-lucide="camera" aria-hidden="true"></i> Best Recording Practices</h2>
+      <ul class="obs-list">
+        <li>
+          <i data-lucide="check" aria-hidden="true"></i>
+          <span><strong>Camera Angle:</strong> Side-profile view (3–4 meters away) captures elbow and hip angles with highest accuracy.</span>
+        </li>
+        <li>
+          <i data-lucide="check" aria-hidden="true"></i>
+          <span><strong>Lighting:</strong> Ensure high contrast between athlete clothing and background for optimal joint detection.</span>
+        </li>
+        <li>
+          <i data-lucide="check" aria-hidden="true"></i>
+          <span><strong>Visibility:</strong> Keep both head and feet in frame throughout the entire movement cycle.</span>
+        </li>
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // UI loading feedback during video upload and ML inference
+  const form = document.getElementById('assessment-form');
+  const btn = document.getElementById('submit-btn');
+  const label = document.getElementById('btn-label');
+  if (form && btn && label) {
+    form.addEventListener('submit', function() {
+      btn.classList.add('is-loading');
+      btn.disabled = true;
+      label.textContent = 'Processing Video & Evaluating Biomechanics...';
+      form.submit();
+    });
+  }
+</script>
+{% endblock %}

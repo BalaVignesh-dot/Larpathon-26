@@ -1,0 +1,116 @@
+{% extends "layouts/app.html" %}
+{% block title %}Review Queue{% endblock %}
+{% block eyebrow %}Coach / Evaluator Portal{% endblock %}
+{% block page_title %}Assessment Review &amp; Grading Queue{% endblock %}
+{% block page_desc %}Inspect athlete video submissions, examine computer vision kinematics, and award official verification marks.{% endblock %}
+
+{% block content %}
+<section class="grid grid--3">
+  <div class="stat">
+    <p class="stat__label">Pending Review</p>
+    <p class="stat__value" style="color: var(--aq-warning);">{{ stats.pending or 0 }}</p>
+    <p class="stat__meta">Requires coach assessment</p>
+  </div>
+  <div class="stat">
+    <p class="stat__label">Verified &amp; Graded</p>
+    <p class="stat__value" style="color: var(--aq-success);">{{ stats.verified or 0 }}</p>
+    <p class="stat__meta">Official marks awarded</p>
+  </div>
+  <div class="stat">
+    <p class="stat__label">Total Submissions</p>
+    <p class="stat__value">{{ stats.total or 0 }}</p>
+    <p class="stat__meta">Avg AI marks: {{ stats.avg_ai_mark or 0 }}/100</p>
+  </div>
+</section>
+
+<section class="card" style="margin-top: var(--aq-s4);">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--aq-s3); margin-bottom: var(--aq-s4);">
+    <h2 class="card__title" style="margin: 0;">
+      <i data-lucide="clipboard-list" aria-hidden="true"></i> Video Assessment Submissions
+    </h2>
+
+    <div style="display: flex; gap: 8px;">
+      <a href="{{ url_for('evaluator.dashboard', status='all') }}"
+         class="aq-btn aq-btn--sm {{ 'aq-btn--primary' if current_filter == 'all' else 'aq-btn--ghost' }}">
+        All ({{ submissions|length }})
+      </a>
+      <a href="{{ url_for('evaluator.dashboard', status='pending_review') }}"
+         class="aq-btn aq-btn--sm {{ 'aq-btn--primary' if current_filter == 'pending_review' else 'aq-btn--ghost' }}">
+        Pending ({{ stats.pending or 0 }})
+      </a>
+      <a href="{{ url_for('evaluator.dashboard', status='verified') }}"
+         class="aq-btn aq-btn--sm {{ 'aq-btn--primary' if current_filter == 'verified' else 'aq-btn--ghost' }}">
+        Verified ({{ stats.verified or 0 }})
+      </a>
+    </div>
+  </div>
+
+  {% if submissions %}
+    <div class="table-wrap">
+      <table class="aq-table">
+        <thead>
+          <tr>
+            <th>Athlete</th>
+            <th>Fitness Test</th>
+            <th>Submitted</th>
+            <th>AI Score</th>
+            <th>Coach Marks</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in submissions %}
+            <tr>
+              <td>
+                <strong style="color: var(--aq-text);">{{ s.athlete_name }}</strong>
+                <div class="mono" style="font-size: 11.5px;">{{ s.athlete_sport or 'Athlete' }} · {{ s.athlete_email }}</div>
+              </td>
+              <td>
+                <span style="font-weight: 600;">{{ s.test_title or s.test_type|title }}</span>
+                {% if s.ai_evaluation and s.ai_evaluation.metrics and s.ai_evaluation.metrics.reps is defined %}
+                  <div class="mono" style="font-size: 11px;">{{ s.ai_evaluation.metrics.reps }} reps recorded</div>
+                {% endif %}
+              </td>
+              <td>{{ s.submitted_at.strftime("%b %d, %Y · %H:%M") }}</td>
+              <td>
+                {% if s.ai_evaluation %}
+                  <strong style="color: var(--aq-lime);">{{ s.ai_evaluation.total_mark }}/100</strong>
+                  <span class="mono" style="font-size: 11px;">({{ s.ai_evaluation.grade }})</span>
+                {% else %}
+                  <span class="mono">Analyzing</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if s.evaluator_evaluation and s.evaluator_evaluation.marks is defined %}
+                  <strong style="color: var(--aq-cyan);">{{ s.evaluator_evaluation.marks }}/100</strong>
+                {% else %}
+                  <span style="color: var(--aq-text-faint); font-size: 12.5px;">Not yet graded</span>
+                {% endif %}
+              </td>
+              <td>
+                <span class="status-chip status-chip--{{ s.status }}">
+                  <i data-lucide="{{ 'check-circle' if s.status == 'verified' else ('clock' if s.status == 'pending_review' else 'alert-circle') }}" aria-hidden="true"></i>
+                  {{ "Verified" if s.status == "verified" else ("Pending" if s.status == "pending_review" else s.status|capitalize) }}
+                </span>
+              </td>
+              <td>
+                <a href="{{ url_for('evaluator.review_assessment', assessment_id=s._id|string) }}" class="aq-btn aq-btn--primary aq-btn--sm">
+                  <i data-lucide="award" aria-hidden="true"></i>
+                  <span>{{ "Edit Marks" if s.status == 'verified' else "Review & Grade" }}</span>
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-state__icon"><i data-lucide="clipboard-check" aria-hidden="true"></i></span>
+      <h3 class="empty-state__title">No submissions match the current filter</h3>
+      <p class="empty-state__text">When athletes upload fitness test recordings, they will appear in your review queue.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

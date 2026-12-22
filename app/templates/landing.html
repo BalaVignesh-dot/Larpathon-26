@@ -1,0 +1,29 @@
+{#- Stage 1 landing page. Stage 2 expands it with the workflow, test cards,
+    trust section and footer. -#}
+{% extends "base.html" %}
+{% block title %}Measure Performance. Verify Potential.{% endblock %}
+{% block body_class %}landing-page{% endblock %}
+{% block body %}
+<header class="topbar topbar--transparent">
+  <a class="brand" href="{{ url_for('main.landing') }}">
+    <span class="brand__mark">A</span><span class="brand__name">Athleti<b>Q</b></span>
+  </a>
+  <nav class="topbar__right" aria-label="Account">
+    {% if current_user.is_authenticated %}
+      <a class="aq-btn aq-btn--primary aq-btn--sm" href="{{ url_for('main.dashboard') }}">Open dashboard</a>
+    {% else %}
+      <a class="aq-btn aq-btn--ghost aq-btn--sm" href="{{ url_for('auth.login') }}">Sign in</a>
+      <a class="aq-btn aq-btn--primary aq-btn--sm" href="{{ url_for('auth.register') }}">Get started</a>
+    {% endif %}
+  </nav>
+</header>
+<main class="hero" id="main">
+  <p class="eyebrow">Sports talent assessment &amp; verification</p>
+  <h1 class="hero__title">Measure Performance.<br><span class="text-lime">Verify Potential.</span></h1>
+  <p class="hero__lead">Athletes record standardised fitness tests on video. AthletiQ analyses the movement where the footage supports it, flags what it can't measure, and routes every result to an authorised coach for verification.</p>
+  <div class="hero__ctas">
+    <a class="aq-btn aq-btn--primary" href="{{ url_for('auth.register') }}"><span>Get Started</span><i data-lucide="arrow-right" aria-hidden="true"></i></a>
+    <a class="aq-btn aq-btn--ghost" href="{{ url_for('auth.login') }}">Sign in</a>
+  </div>
+</main>
+{% endblock %}

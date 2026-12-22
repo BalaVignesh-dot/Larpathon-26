@@ -1,0 +1,30 @@
+{% macro field(f, hint=None) -%}
+  {% set has_error = f.errors|length > 0 %}
+  <div class="aq-field{% if has_error %} has-error{% endif %}">
+    {{ f.label(class="aq-label") }}
+    {{ f(class="aq-input", **({"aria-invalid": "true", "aria-describedby": f.id ~ "-error"} if has_error else ({"aria-describedby": f.id ~ "-hint"} if hint else {}))) }}
+    {% if has_error %}
+      <p class="aq-error" id="{{ f.id }}-error">{{ f.errors|join(' ') }}</p>
+    {% elif hint %}
+      <p class="aq-hint" id="{{ f.id }}-hint">{{ hint }}</p>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro checkbox(f) -%}
+  {% set has_error = f.errors|length > 0 %}
+  <div class="aq-check{% if has_error %} has-error{% endif %}">
+    {{ f(class="aq-check__input", **({"aria-invalid": "true", "aria-describedby": f.id ~ "-error"} if has_error else {})) }}
+    {{ f.label(class="aq-check__label") }}
+  </div>
+  {% if has_error %}<p class="aq-error" id="{{ f.id }}-error">{{ f.errors|join(' ') }}</p>{% endif %}
+{%- endmacro %}
+
+{% macro form_errors(form) -%}
+  {% if form.form_errors %}
+    <div class="aq-alert aq-alert--error" role="alert">
+      <i data-lucide="alert-octagon" aria-hidden="true"></i>
+      <span>{{ form.form_errors|join(' ') }}</span>
+    </div>
+  {% endif %}
+{%- endmacro %}

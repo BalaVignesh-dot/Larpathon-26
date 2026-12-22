@@ -1,0 +1,159 @@
+{% extends "layouts/app.html" %}
+{% block title %}Evaluate {{ assessment.test_title }}{% endblock %}
+{% block eyebrow %}Coach Evaluation Studio{% endblock %}
+{% block page_title %}Review &amp; Grade: {{ assessment.test_title }}{% endblock %}
+{% block page_desc %}Athlete: {{ assessment.athlete_name }} ({{ assessment.athlete_sport or 'Athlete' }}) · Submitted {{ assessment.submitted_at.strftime("%B %d, %Y · %H:%M") }}{% endblock %}
+
+{% block page_actions %}
+  <a href="{{ url_for('evaluator.dashboard') }}" class="aq-btn aq-btn--ghost aq-btn--sm">
+    <i data-lucide="arrow-left" aria-hidden="true"></i><span>Back to Queue</span>
+  </a>
+{% endblock %}
+
+{% block content %}
+{% set ai = assessment.ai_evaluation or {} %}
+
+<div class="grid grid--2">
+  <!-- Left column: Video Evidence & AI Kinematics Reference -->
+  <div style="display: grid; gap: var(--aq-s4);">
+    <section class="card">
+      <h2 class="card__title"><i data-lucide="play-square" aria-hidden="true"></i> Athlete Video Footage</h2>
+      <div class="video-box">
+        <video controls preload="auto" playsinline>
+          <source src="{{ url_for('media.stream_video', filename=assessment.video_filename) }}" type="video/mp4">
+          Your browser does not support HTML5 video streaming.
+        </video>
+      </div>
+
+      <div class="kv" style="margin-top: var(--aq-s3); font-size: 13.5px;">
+        <dt>Athlete</dt><dd>{{ assessment.athlete_name }} ({{ assessment.athlete_email }})</dd>
+        <dt>Sport / Club</dt><dd>{{ assessment.athlete_sport or 'Not specified' }} · {{ assessment.athlete_academy or 'Independent' }}</dd>
+        {% if assessment.notes %}
+          <dt>Athlete note</dt><dd>{{ assessment.notes }}</dd>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- AI Kinematic Findings Card -->
+    <section class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--aq-s3);">
+        <h2 class="card__title" style="margin: 0;">
+          <i data-lucide="cpu" aria-hidden="true"></i> Computer Vision AI Benchmark
+        </h2>
+        <div>
+          <span style="font-size: 13px; color: var(--aq-text-muted);">AI Suggested: </span>
+          <strong style="font-size: 18px; color: var(--aq-lime);">{{ ai.total_mark or 0 }}/100</strong>
+          <span class="mono">({{ ai.grade or 'A' }})</span>
+        </div>
+      </div>
+
+      <div class="metric-grid">
+        {% if ai.metrics %}
+          {% for m_name, m_val in ai.metrics.items() %}
+            <div class="metric-box">
+              <p class="metric-box__label">{{ m_name|replace('_', ' ') }}</p>
+              <p class="metric-box__value">{{ m_val }}</p>
+            </div>
+          {% endfor %}
+        {% endif %}
+        <div class="metric-box">
+          <p class="metric-box__label">Duration</p>
+          <p class="metric-box__value">{{ ai.duration_seconds or 0 }}s</p>
+        </div>
+      </div>
+
+      {% if ai.observations %}
+        <div style="margin-top: var(--aq-s3);">
+          <span class="aq-label">Automated Kinematic Flags</span>
+          <ul class="obs-list" style="margin-top: 6px;">
+            {% for obs in ai.observations %}
+              <li>
+                <i data-lucide="info" aria-hidden="true"></i>
+                <span style="font-size: 13px;">{{ obs }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <!-- Right column: Official Coach Evaluation & Marks Form -->
+  <section class="card" style="border-color: rgba(56, 200, 240, .35);">
+    <h2 class="card__title" style="color: var(--aq-cyan);">
+      <i data-lucide="award" aria-hidden="true"></i> Official Coach Grading &amp; Verification
+    </h2>
+    <p style="font-size: 13.5px; color: var(--aq-text-muted); margin: 0 0 var(--aq-s4);">
+      As the authorized evaluator, your marks and feedback supersede or validate automated computer vision scores.
+    </p>
+
+    <form method="post" class="aq-form">
+      {{ form.hidden_tag() }}
+
+      <div class="aq-field {% if form.decision.errors %}has-error{% endif %}">
+        {{ form.decision.label(class="aq-label") }}
+        {{ form.decision(class="aq-input") }}
+        {% for err in form.decision.errors %}
+          <p class="aq-error">{{ err }}</p>
+        {% endfor %}
+      </div>
+
+      <div class="aq-field {% if form.coach_marks.errors %}has-error{% endif %}">
+        {{ form.coach_marks.label(class="aq-label") }}
+        {{ form.coach_marks(class="aq-input", type="number", min="0", max="100", style="font-size: 20px; font-weight: 700; color: var(--aq-cyan);") }}
+        <p class="aq-hint">Final marks awarded out of 100.</p>
+        {% for err in form.coach_marks.errors %}
+          <p class="aq-error">{{ err }}</p>
+        {% endfor %}
+      </div>
+
+      <div class="grid grid--3">
+        <div class="aq-field {% if form.technique_score.errors %}has-error{% endif %}">
+          {{ form.technique_score.label(class="aq-label") }}
+          {{ form.technique_score(class="aq-input", type="number", min="0", max="40") }}
+          {% for err in form.technique_score.errors %}
+            <p class="aq-error">{{ err }}</p>
+          {% endfor %}
+        </div>
+        <div class="aq-field {% if form.effort_score.errors %}has-error{% endif %}">
+          {{ form.effort_score.label(class="aq-label") }}
+          {{ form.effort_score(class="aq-input", type="number", min="0", max="30") }}
+          {% for err in form.effort_score.errors %}
+            <p class="aq-error">{{ err }}</p>
+          {% endfor %}
+        </div>
+        <div class="aq-field {% if form.execution_score.errors %}has-error{% endif %}">
+          {{ form.execution_score.label(class="aq-label") }}
+          {{ form.execution_score(class="aq-input", type="number", min="0", max="30") }}
+          {% for err in form.execution_score.errors %}
+            <p class="aq-error">{{ err }}</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="aq-field {% if form.verified_reps.errors %}has-error{% endif %}">
+        {{ form.verified_reps.label(class="aq-label") }}
+        {{ form.verified_reps(class="aq-input", type="number", min="0", placeholder="Confirm or correct rep count") }}
+        {% for err in form.verified_reps.errors %}
+          <p class="aq-error">{{ err }}</p>
+        {% endfor %}
+      </div>
+
+      <div class="aq-field {% if form.feedback.errors %}has-error{% endif %}">
+        {{ form.feedback.label(class="aq-label") }}
+        {{ form.feedback(class="aq-input", rows="4", placeholder="Explain what the athlete did well, form breakdowns observed, and training recommendations.") }}
+        {% for err in form.feedback.errors %}
+          <p class="aq-error">{{ err }}</p>
+        {% endfor %}
+      </div>
+
+      <div style="margin-top: var(--aq-s3); display: flex; gap: var(--aq-s3);">
+        <button type="submit" class="aq-btn aq-btn--primary aq-btn--block">
+          <i data-lucide="check-check" aria-hidden="true"></i>
+          <span>Save Evaluation &amp; Award Marks</span>
+        </button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

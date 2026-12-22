@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block body_class %}auth-page{% endblock %}
+{% block body %}
+<div class="auth">
+  <aside class="auth__brand" aria-hidden="false">
+    <a class="brand brand--lg" href="{{ url_for('main.landing') }}">
+      <span class="brand__mark">A</span><span class="brand__name">Athleti<b>Q</b></span>
+    </a>
+    <div class="auth__pitch">
+      <p class="eyebrow">Sports talent assessment</p>
+      <h2>Measure performance.<br><span class="text-lime">Verify potential.</span></h2>
+      <ul class="auth__points">
+        <li><i data-lucide="scan-line" aria-hidden="true"></i> Video-based fitness tests analysed where the evidence supports it</li>
+        <li><i data-lucide="shield-check" aria-hidden="true"></i> Every result reviewed by an authorised coach before it's verified</li>
+        <li><i data-lucide="lock" aria-hidden="true"></i> Your videos stay private to you and your evaluators</li>
+      </ul>
+    </div>
+    <p class="auth__foot">Results are never auto-approved. Unmeasurable metrics go to manual review.</p>
+  </aside>
+  <main class="auth__panel" id="main">
+    <div class="auth__card">
+      {% block auth_content %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% endblock %}

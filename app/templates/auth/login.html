@@ -1,0 +1,22 @@
+{% extends "auth/_layout.html" %}
+{% from "macros/forms.html" import field, checkbox, form_errors %}
+{% block title %}Sign in{% endblock %}
+{% block auth_content %}
+  <h1 class="auth__title">Sign in</h1>
+  <p class="auth__subtitle">Athletes, coaches and administrators all sign in here.</p>
+
+  {{ form_errors(form) }}
+
+  <form method="post" action="{{ url_for('auth.login', next=next_url) if next_url else url_for('auth.login') }}" novalidate class="aq-form" data-submit-once>
+    {{ form.hidden_tag() }}
+    {{ field(form.email) }}
+    {{ field(form.password) }}
+    {{ checkbox(form.remember) }}
+    <button type="submit" class="aq-btn aq-btn--primary aq-btn--block">
+      <span>Sign in</span><i data-lucide="arrow-right" aria-hidden="true"></i>
+    </button>
+  </form>
+
+  <p class="auth__switch">New athlete? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+  <p class="auth__note">Coach and administrator accounts are issued by your academy's administrator.</p>
+{% endblock %}

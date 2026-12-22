@@ -1,0 +1,35 @@
+{#- Authenticated shell. Stage 2 replaces this top bar with the full
+    collapsible sidebar + mobile drawer shell. -#}
+{% extends "base.html" %}
+{% block body_class %}app-page{% endblock %}
+{% block body %}
+<header class="topbar">
+  <a class="brand" href="{{ url_for('main.dashboard') }}">
+    <span class="brand__mark">A</span><span class="brand__name">Athleti<b>Q</b></span>
+  </a>
+  <div class="topbar__right">
+    <span class="role-chip role-chip--{{ current_user.role }}">{{ current_user.role_label }}</span>
+    <div class="user-chip">
+      <span class="avatar" aria-hidden="true">{{ current_user.initials }}</span>
+      <span class="user-chip__name">{{ current_user.name }}</span>
+    </div>
+    <form method="post" action="{{ url_for('auth.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="aq-btn aq-btn--ghost aq-btn--sm">
+        <i data-lucide="log-out" aria-hidden="true"></i><span>Sign out</span>
+      </button>
+    </form>
+  </div>
+</header>
+<main class="page" id="main">
+  <div class="page__header">
+    <div>
+      <p class="eyebrow">{% block eyebrow %}{% endblock %}</p>
+      <h1 class="page__title">{% block page_title %}{% endblock %}</h1>
+      <p class="page__desc">{% block page_desc %}{% endblock %}</p>
+    </div>
+    <div class="page__actions">{% block page_actions %}{% endblock %}</div>
+  </div>
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}

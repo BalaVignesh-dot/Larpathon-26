@@ -1,0 +1,23 @@
+{% extends "auth/_layout.html" %}
+{% from "macros/forms.html" import field, checkbox, form_errors %}
+{% block title %}Create athlete account{% endblock %}
+{% block auth_content %}
+  <h1 class="auth__title">Create your athlete account</h1>
+  <p class="auth__subtitle">Submit fitness-test videos and track verified progress.</p>
+
+  {{ form_errors(form) }}
+
+  <form method="post" action="{{ url_for('auth.register') }}" novalidate class="aq-form" data-submit-once>
+    {{ form.hidden_tag() }}
+    {{ field(form.name) }}
+    {{ field(form.email) }}
+    {{ field(form.password, hint="At least 10 characters with upper- and lower-case letters and a number.") }}
+    {{ field(form.confirm_password) }}
+    {{ checkbox(form.accept_terms) }}
+    <button type="submit" class="aq-btn aq-btn--primary aq-btn--block">
+      <span>Create account</span><i data-lucide="arrow-right" aria-hidden="true"></i>
+    </button>
+  </form>
+
+  <p class="auth__switch">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+{% endblock %}

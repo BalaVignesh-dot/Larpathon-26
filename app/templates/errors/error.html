@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block body_class %}error-page{% endblock %}
+{% block body %}
+<main class="error" id="main">
+  <p class="error__code">{{ code }}</p>
+  <h1 class="error__title">{{ title }}</h1>
+  <p class="error__text">{{ message }}</p>
+  <div class="error__actions">
+    {% if current_user.is_authenticated %}
+      <a class="aq-btn aq-btn--primary" href="{{ url_for('main.dashboard') }}">Go to my dashboard</a>
+    {% else %}
+      <a class="aq-btn aq-btn--primary" href="{{ url_for('auth.login') }}">Sign in</a>
+    {% endif %}
+    <a class="aq-btn aq-btn--ghost" href="{{ url_for('main.landing') }}">Home</a>
+  </div>
+</main>
+{% endblock %}

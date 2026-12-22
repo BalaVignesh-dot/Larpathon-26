@@ -1,0 +1,180 @@
+{% extends "layouts/app.html" %}
+{% block title %}{{ assessment.test_title }} Scorecard{% endblock %}
+{% block eyebrow %}Performance Scorecard{% endblock %}
+{% block page_title %}{{ assessment.test_title }} Performance Assessment{% endblock %}
+{% block page_desc %}Recorded video footage, computer vision kinematic assessment, marks breakdown, and coach verification.{% endblock %}
+
+{% block page_actions %}
+  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+    <a href="{{ url_for('athlete.dashboard') }}" class="aq-btn aq-btn--ghost aq-btn--sm">
+      <i data-lucide="arrow-left" aria-hidden="true"></i><span>Dashboard</span>
+    </a>
+    <a href="{{ url_for('athlete.new_assessment') }}" class="aq-btn aq-btn--primary aq-btn--sm">
+      <i data-lucide="plus" aria-hidden="true"></i><span>New Assessment</span>
+    </a>
+  </div>
+{% endblock %}
+
+{% block content %}
+{% set ai = assessment.ai_evaluation or {} %}
+{% set coach = assessment.evaluator_evaluation %}
+
+<!-- Score & Marks Hero Banner -->
+<section class="score-hero">
+  <div class="score-hero__main">
+    <span class="grade-badge grade-badge--{{ ai.grade or 'B' }}">{{ ai.grade or 'A' }}</span>
+    <div>
+      <p class="score-hero__label">Computer Vision AI Score</p>
+      <div class="score-hero__value" style="color: var(--aq-lime);">
+        {{ ai.total_mark or 0 }}<span style="font-size: 24px; color: var(--aq-text-muted); font-weight: 600;"> / 100</span>
+      </div>
+      <p class="score-hero__grade-title">{{ ai.grade_label or 'Assessed Performance' }}</p>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 10px;">
+    <div>
+      <span class="status-chip status-chip--{{ assessment.status }}">
+        <i data-lucide="{{ 'check-circle' if assessment.status == 'verified' else ('clock' if assessment.status == 'pending_review' else 'alert-circle') }}" aria-hidden="true"></i>
+        {{ "Verified by Coach" if assessment.status == "verified" else ("Pending Coach Verification" if assessment.status == "pending_review" else assessment.status|capitalize) }}
+      </span>
+    </div>
+    {% if coach and coach.marks is defined %}
+      <div style="text-align: right;">
+        <span class="score-hero__label">Official Coach Award</span>
+        <div style="font-size: 32px; font-weight: 850; color: var(--aq-cyan); line-height: 1;">
+          {{ coach.marks }}<span style="font-size: 18px; color: var(--aq-text-muted); font-weight: 600;"> / 100</span>
+        </div>
+        <div class="mono" style="font-size: 12px; margin-top: 4px;">Evaluator: {{ assessment.evaluator_name or 'Coach' }}</div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<div class="grid grid--2" style="margin-top: var(--aq-s4);">
+  <!-- Left column: Video Evidence & Quantitative Metrics -->
+  <div style="display: grid; gap: var(--aq-s4);">
+    <section class="card">
+      <h2 class="card__title"><i data-lucide="play-circle" aria-hidden="true"></i> Video Performance Recording</h2>
+      <div class="video-box">
+        <video controls preload="metadata" playsinline>
+          <source src="{{ url_for('media.stream_video', filename=assessment.video_filename) }}" type="video/mp4">
+          Your browser does not support HTML5 video streaming.
+        </video>
+      </div>
+      <div class="kv" style="margin-top: var(--aq-s3); font-size: 13px;">
+        <dt>Original file</dt><dd class="mono">{{ assessment.original_filename or assessment.video_filename }}</dd>
+        <dt>Footage duration</dt><dd>{{ ai.duration_seconds or 0 }}s ({{ ai.fps or 30 }} FPS)</dd>
+        {% if assessment.notes %}
+          <dt>Athlete notes</dt><dd>{{ assessment.notes }}</dd>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="card__title"><i data-lucide="sliders" aria-hidden="true"></i> Marks Category Breakdown</h2>
+      {% if ai.category_scores %}
+        <div class="rubric-list">
+          {% for key, cat in ai.category_scores.items() %}
+            <div class="rubric-item">
+              <div class="rubric-item__header">
+                <span>{{ cat.name }}</span>
+                <strong style="color: var(--aq-lime);">{{ cat.score }} / {{ cat.max }} Marks</strong>
+              </div>
+              <div class="rubric-bar">
+                <div class="rubric-bar__fill" style="width: {{ (cat.score / cat.max * 100)|round }}%;"></div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <!-- Right column: Kinematic Metrics, AI Insights & Coach Verification -->
+  <div style="display: grid; gap: var(--aq-s4);">
+    <section class="card">
+      <h2 class="card__title"><i data-lucide="gauge" aria-hidden="true"></i> Kinematic Metrics</h2>
+      <div class="metric-grid">
+        {% if ai.metrics %}
+          {% for m_name, m_val in ai.metrics.items() %}
+            <div class="metric-box">
+              <p class="metric-box__label">{{ m_name|replace('_', ' ') }}</p>
+              <p class="metric-box__value">{{ m_val }}</p>
+            </div>
+          {% endfor %}
+        {% endif %}
+        <div class="metric-box">
+          <p class="metric-box__label">Pose Confidence</p>
+          <p class="metric-box__value">{{ ai.pose_confidence_percent or 100 }}%</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="card__title"><i data-lucide="cpu" aria-hidden="true"></i> Computer Vision Insights</h2>
+      {% if ai.observations %}
+        <ul class="obs-list">
+          {% for obs in ai.observations %}
+            <li>
+              <i data-lucide="check-circle-2" aria-hidden="true"></i>
+              <span>{{ obs }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p style="color: var(--aq-text-muted);">Standard performance metrics logged without anomalies.</p>
+      {% endif %}
+    </section>
+
+    <!-- Coach Evaluation Section -->
+    <section class="card" style="border-color: {{ 'rgba(94, 227, 155, .35)' if assessment.status == 'verified' else 'var(--aq-border)' }};">
+      <h2 class="card__title">
+        <i data-lucide="user-check" aria-hidden="true" style="color: var(--aq-cyan);"></i>
+        Official Coach Evaluation &amp; Verification
+      </h2>
+
+      {% if coach %}
+        <div style="display: grid; gap: var(--aq-s3);">
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-radius: var(--aq-radius-sm); background: var(--aq-bg-raised);">
+            <div>
+              <span class="aq-label">Official Marks Awarded</span>
+              <div style="font-size: 26px; font-weight: 850; color: var(--aq-cyan);">
+                {{ coach.marks }} / 100
+              </div>
+            </div>
+            <span class="status-chip status-chip--{{ 'verified' if coach.decision == 'approved' else 'rejected' }}">
+              {{ "Approved" if coach.decision == "approved" else "Needs Retake" }}
+            </span>
+          </div>
+
+          {% if coach.feedback %}
+            <div>
+              <span class="aq-label">Coach Notes &amp; Action Plan</span>
+              <div style="margin-top: 4px; padding: 12px; border-radius: var(--aq-radius-sm); background: var(--aq-surface-2); font-size: 14px; color: var(--aq-text); line-height: 1.6;">
+                {{ coach.feedback }}
+              </div>
+            </div>
+          {% endif %}
+
+          <div class="kv" style="font-size: 13px; margin: 0;">
+            <dt>Evaluated by</dt><dd>{{ assessment.evaluator_name or 'Certified Coach' }}</dd>
+            <dt>Verified reps</dt><dd>{{ coach.verified_reps if coach.verified_reps is not none else ai.metrics.reps if ai.metrics else 'N/A' }}</dd>
+            <dt>Evaluation date</dt><dd>{{ coach.evaluated_at.strftime("%B %d, %Y · %H:%M UTC") if coach.evaluated_at else 'Recent' }}</dd>
+          </div>
+        </div>
+      {% else %}
+        <div class="empty-state" style="padding: var(--aq-s5) var(--aq-s4);">
+          <span class="empty-state__icon" style="background: rgba(255,181,71,.08); color: var(--aq-warning); border-color: rgba(255,181,71,.2);">
+            <i data-lucide="clock" aria-hidden="true"></i>
+          </span>
+          <h3 class="empty-state__title" style="font-size: 16px;">Queued for Coach Review</h3>
+          <p class="empty-state__text" style="font-size: 13px;">
+            Your video and AI kinematic assessment are queued in the review board. An authorized coach will inspect your form, confirm or adjust the repetition count, and award final certified marks.
+          </p>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

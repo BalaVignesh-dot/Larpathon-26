@@ -1,0 +1,123 @@
+{% extends "layouts/app.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block eyebrow %}Athlete dashboard{% endblock %}
+{% block page_title %}Welcome, {{ current_user.first_name }}{% endblock %}
+{% block page_desc %}Submit fitness-test videos, view automated computer vision biomechanics, and track coach verified marks.{% endblock %}
+{% block page_actions %}
+  <a href="{{ url_for('athlete.new_assessment') }}" class="aq-btn aq-btn--primary">
+    <i data-lucide="upload-cloud" aria-hidden="true"></i><span>Submit New Assessment</span>
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid--2">
+  <section class="card">
+    <h2 class="card__title"><i data-lucide="user-round" aria-hidden="true"></i> Athlete Profile</h2>
+    <dl class="kv">
+      <dt>Name</dt><dd>{{ current_user.name }}</dd>
+      <dt>Email</dt><dd>{{ current_user.email }}</dd>
+      <dt>Primary sport</dt><dd>{{ profile.sport if profile and profile.sport else "Not set" }}</dd>
+      <dt>Academy / Team</dt><dd>{{ profile.academy if profile and profile.academy else "Not set" }}</dd>
+    </dl>
+    <label class="aq-label" for="profile-progress">Profile completeness — {{ completeness.filled }} of {{ completeness.total }} details</label>
+    <progress id="profile-progress" class="aq-progress" value="{{ completeness.filled }}" max="{{ completeness.total }}">{{ completeness.percent }}%</progress>
+  </section>
+
+  <section class="card">
+    <h2 class="card__title"><i data-lucide="award" aria-hidden="true"></i> Performance Assessment Overview</h2>
+    <div class="metric-grid">
+      <div class="metric-box">
+        <p class="metric-box__label">Submissions</p>
+        <p class="metric-box__value">{{ assessments|length }}</p>
+      </div>
+      <div class="metric-box">
+        <p class="metric-box__label">Verified</p>
+        <p class="metric-box__value" style="color: var(--aq-success);">
+          {{ assessments|selectattr("status", "equalto", "verified")|list|length }}
+        </p>
+      </div>
+      <div class="metric-box">
+        <p class="metric-box__label">Under Review</p>
+        <p class="metric-box__value" style="color: var(--aq-warning);">
+          {{ assessments|selectattr("status", "equalto", "pending_review")|list|length }}
+        </p>
+      </div>
+    </div>
+    <div style="margin-top: var(--aq-s4);">
+      <a href="{{ url_for('athlete.new_assessment') }}" class="aq-btn aq-btn--ghost aq-btn--sm aq-btn--block">
+        <i data-lucide="plus-circle" aria-hidden="true"></i><span>Record or Upload Another Test</span>
+      </a>
+    </div>
+  </section>
+</div>
+
+<section class="card" style="margin-top: var(--aq-s4);">
+  <h2 class="card__title"><i data-lucide="activity" aria-hidden="true"></i> Recent Assessments &amp; Scorecards</h2>
+  {% if assessments %}
+    <div class="table-wrap">
+      <table class="aq-table">
+        <thead>
+          <tr>
+            <th>Fitness Test</th>
+            <th>Submission Date</th>
+            <th>AI Score</th>
+            <th>Coach Marks</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in assessments %}
+            <tr>
+              <td>
+                <strong style="color: var(--aq-text);">{{ a.test_title or a.test_type|title }}</strong>
+                {% if a.ai_evaluation and a.ai_evaluation.metrics and a.ai_evaluation.metrics.reps is defined %}
+                  <div class="mono" style="font-size: 11.5px;">{{ a.ai_evaluation.metrics.reps }} reps recorded</div>
+                {% endif %}
+              </td>
+              <td>{{ a.submitted_at.strftime("%b %d, %Y · %H:%M") }}</td>
+              <td>
+                {% if a.ai_evaluation %}
+                  <span style="font-weight: 800; font-size: 15px; color: var(--aq-lime);">
+                    {{ a.ai_evaluation.total_mark }}/100
+                  </span>
+                  <span class="mono" style="font-size: 11px;">({{ a.ai_evaluation.grade }})</span>
+                {% else %}
+                  <span class="mono">Processing</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if a.evaluator_evaluation and a.evaluator_evaluation.marks is defined %}
+                  <strong style="color: var(--aq-cyan); font-size: 15px;">{{ a.evaluator_evaluation.marks }}/100</strong>
+                {% else %}
+                  <span style="color: var(--aq-text-faint); font-size: 13px;">Pending review</span>
+                {% endif %}
+              </td>
+              <td>
+                <span class="status-chip status-chip--{{ a.status }}">
+                  <i data-lucide="{{ 'check-circle' if a.status == 'verified' else ('clock' if a.status == 'pending_review' else 'alert-circle') }}" aria-hidden="true"></i>
+                  {{ "Verified" if a.status == "verified" else ("Pending Review" if a.status == "pending_review" else a.status|capitalize) }}
+                </span>
+              </td>
+              <td>
+                <a href="{{ url_for('athlete.view_assessment', assessment_id=a._id|string) }}" class="aq-btn aq-btn--ghost aq-btn--sm">
+                  <span>View Scorecard</span><i data-lucide="arrow-right" aria-hidden="true"></i>
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-state__icon"><i data-lucide="video" aria-hidden="true"></i></span>
+      <h3 class="empty-state__title">No assessments submitted yet</h3>
+      <p class="empty-state__text">Record and upload a fitness test video (Push-ups, Squats, Jumping Jacks, or Plank). Our computer vision engine will analyze your biomechanics and grade your performance with official marks.</p>
+      <a href="{{ url_for('athlete.new_assessment') }}" class="aq-btn aq-btn--primary" style="margin-top: var(--aq-s3);">
+        <i data-lucide="upload" aria-hidden="true"></i><span>Submit Your First Test Video</span>
+      </a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
